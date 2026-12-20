@@ -6,17 +6,20 @@
 
 ## Español
 
-Editor en **cuadrícula editable por Tags** + **recortador visual X/Y con zoom** + **Playback en vivo** estilo Pyxel Edit, directamente dentro de **Aseprite 1.3+** y **sin crear archivos ni pestañas extra**.
+Editor en **cuadrícula editable por Tags** + **recortador visual X/Y con zoom** + **Playback en vivo** estilo Pyxel Edit, directamente dentro de una sola ventana de **Aseprite 1.3+**.
 
 ### ¿Qué hace?
-- **Cero archivos duplicados:** Todo ocurre dentro de la ventana del script y escribe directamente sobre la capa activa de tu sprite abierto (con soporte completo de `Ctrl+Z` y sin alterar nada fuera del área recortada).
+- **Edición directa:** La cuadrícula trabaja sobre la capa activa del sprite abierto y conserva el soporte de deshacer nativo de Aseprite. Los píxeles que quedan fuera del recorte se conservan.
 - **Todos tus Tags acomodados por filas:** Cada fila es un Tag y cada columna es un frame recortado puesto lado a lado, con filtros rápidos (`Todos`, `Grupo`, `Elegir`) y cuadros de información con los colores suaves del Tag y ancho redimensionable arrastrando el borde.
 - **Herramientas integradas sobre la cuadrícula:**
   - **Lápiz** y **Borrador** con tamaños independientes, forma circular/cuadrada y barra deslizadora directa.
   - **Gotero** (`Alt + Clic`) y **Bote de pintura**.
   - **Las 5 variantes de selección** (`Cuadro`, `Elipse`, `Lazo`, `Polígono` y `Varita mágica`) con soporte de `Shift` (sumar), `Alt` (restar), mover píxeles incluso entre varios frames, voltear H/V, copiar y pegar.
   - **Sincronización automática con tus atajos reales de Aseprite** (`gui.xml` + `user.aseprite-keys`).
-- **Recorte visual X/Y con zoom (`1x–24x`):** Arrastra bordes, esquinas o dibuja un recorte nuevo directo sobre la imagen (con opción de fantasma de toda la animación para no cortar armas ni cabello).
+- **Recorte visual X/Y con zoom (`1x–24x`):** Arrastra bordes, esquinas o dibuja un recorte nuevo sobre la imagen, con la opción de visualizar el fantasma de la animación completa. El recorte se recuerda por sprite y se guarda por ruta para documentos guardados.
+- **Historial del recorte:** `Ctrl+Z` deshace un ajuste y `Ctrl+Shift+Z` lo rehace. `Cancelar` o `Esc` recuperan el recorte anterior a la edición. `Listo` o `Enter` confirman el recorte.
+- **Visibilidad de capas en vivo:** Se actualiza al recibir un aviso de Paperdoll Browser, al detectar un cambio tras un comando de Aseprite o al volver a entrar con el ratón en la cuadrícula. Durante el Playback se comprueba una firma de visibilidad y opacidad cada 0.4 segundos e invalida la caché cuando cambia.
+- **Memoria de ventana:** Recuerda posición, dimensiones, zoom y preferencias de la cuadrícula.
 - **Jerarquía real de capas + Onion Skin externo + Playback a velocidad real (ms):** Respeta el orden exacto de capas y `zIndex`, muestra el papel cebolla únicamente fuera de la silueta del personaje y reproduce usando la duración real de cada frame.
 
 ### Tutorial paso a paso (Cómo usarlo)
@@ -29,7 +32,8 @@ Editor en **cuadrícula editable por Tags** + **recortador visual X/Y con zoom**
 3. **Ajusta el recorte para no desperdiciar lienzo:**
    - Pulsa **`Recortar X/Y`** en la barra superior.
    - Usa la **rueda del ratón** para hacer zoom de precisión (y clic derecho/central o `Espacio` para mover la vista).
-   - Arrastra los bordes X/Y, esquinas o dibuja un rectángulo nuevo alrededor de tu personaje y pulsa **`Listo -> Cuadrícula`**.
+   - Arrastra los bordes X/Y, esquinas o dibuja un rectángulo nuevo alrededor de tu personaje.
+   - Usa **`Ctrl+Z`** para deshacer, **`Ctrl+Shift+Z`** para rehacer, **`Cancelar`** (`Esc`) para restaurar el recorte previo o **`Listo`** (`Enter`) para confirmarlo. El área se conserva al reabrir el script.
 4. **Edita lado a lado y navega:**
    - Dibuja, borra o selecciona directamente sobre cualquier celda de la cuadrícula.
    - Haz **doble clic** en cualquier frame para enviar el lienzo principal de Aseprite a ese frame exacto.
@@ -54,6 +58,7 @@ Para enterarte automáticamente cuando salga una nueva versión sin que el scrip
 
 ## Autor y contacto
 
+- **Portafolio:** [GoblinDl Portfolio](https://pualpls.github.io/goblind/)
 - **X (Twitter):** [@GoblinDl](https://x.com/GoblinDl)
 - **Reportar errores o sugerencias:** Abre un Issue en este repositorio.
 
@@ -62,17 +67,20 @@ Para enterarte automáticamente cuando salga una nueva versión sin que el scrip
 
 ## English
 
-A **Pyxel Edit-style cropped tag-grid editor**, **interactive visual X/Y cropper with zoom**, and **real-time playback panel** running directly inside **Aseprite 1.3+** — **without creating extra tabs or temporary files**.
+A **Pyxel Edit-style cropped tag-grid editor**, **interactive visual X/Y cropper with zoom**, and **real-time playback panel** running directly inside **Aseprite 1.3+** in a single script window.
 
 ### Features
-- **Zero extra files:** Everything lives inside the script window and writes directly to your active layer in your open sprite (full native `Ctrl+Z` undo support; pixels outside the crop rectangle are never touched).
+- **Direct editing:** The grid edits the active layer in your open sprite with native Aseprite undo support. Pixels outside the crop rectangle are preserved.
 - **All Tags laid out in rows:** Each row represents a Tag and each column shows its cropped frames side-by-side, with quick scope filters (`All`, `Group`, `Pick`), soft non-invasive Tag-colored info boxes, and draggable splitter widths.
 - **Built-in grid editing tools:**
   - **Pencil** & **Eraser** with independent brush sizes, circle/square shape toggle, and interactive size slider.
   - **Eyedropper** (`Alt + Click`) & **Paint Bucket**.
   - **All 5 selection variants** (`Rectangle`, `Ellipse`, `Freehand Lasso`, `Polygonal Lasso`, `Magic Wand`) with `Shift` (add), `Alt` (subtract), multi-frame pixel moving, H/V flip, copy & paste.
   - **Live Aseprite keybinding sync:** Reads your actual `gui.xml` + `user.aseprite-keys` automatically.
-- **Interactive X/Y Visual Cropper (`1x–24x` zoom):** Drag X/Y edges, corners, or draw a fresh crop rectangle directly over the character (with optional full-animation ghost silhouette so swinging tools/hair never get clipped).
+- **Interactive X/Y Visual Cropper (`1x–24x` zoom):** Drag X/Y edges, corners, or draw a fresh crop rectangle directly over the character, with an optional full-animation ghost silhouette. Crop bounds are remembered per sprite and saved by file path for saved documents.
+- **Crop history:** `Ctrl+Z` undoes the last crop adjustment and `Ctrl+Shift+Z` redoes it. `Cancelar` (Cancel) or `Esc` restores the crop from before editing. `Listo` (Done) or `Enter` confirms it.
+- **Live layer visibility:** Refreshes when notified by Paperdoll Browser, when a change is detected after an Aseprite command, or when the mouse returns to the grid. During playback, a visibility and opacity signature is checked every 0.4 seconds and the cache is invalidated if it changes.
+- **Persistent window settings:** Remembers window position, dimensions, zoom, and grid preferences.
 - **True layer hierarchy, silhouette-only Onion Skin & real-time Playback:** Preserves exact layer z-order and `cel.zIndex`, keeps Onion Skin strictly outside the character silhouette, and plays back at real frame millisecond durations.
 
 ### Quick Tutorial
@@ -85,7 +93,8 @@ A **Pyxel Edit-style cropped tag-grid editor**, **interactive visual X/Y cropper
 3. **Crop out empty canvas space:**
    - Click **`Recortar X/Y`** in the top bar.
    - Scroll the **Mouse Wheel** to zoom in (`1x–24x`) and use Right/Middle drag or `Space` to pan.
-   - Drag edges/corners or draw a tight crop box around your sprite, then click **`Listo -> Cuadrícula`**.
+   - Drag edges/corners or draw a tight crop box around your sprite.
+   - Press **`Ctrl+Z`** to undo, **`Ctrl+Shift+Z`** to redo, **`Cancelar`** (Cancel, `Esc`) to restore the previous crop, or **`Listo`** (Done, `Enter`) to confirm it. The crop is remembered when reopening the script.
 4. **Edit & navigate:**
    - Paint, erase, or select directly across side-by-side frames.
    - **Double-click** any frame cell to jump Aseprite's main canvas to that exact frame.
@@ -103,6 +112,7 @@ To get notified automatically when a new version is released without the script 
 
 ## Author & Contact
 
+- **Portfolio:** [GoblinDl Portfolio](https://pualpls.github.io/goblind/)
 - **X (Twitter):** [@GoblinDl](https://x.com/GoblinDl)
 - **Bug reports & feature requests:** Please open an Issue in this repository.
 
