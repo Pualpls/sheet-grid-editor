@@ -29,8 +29,55 @@ if _G.__VISTA_CUADRICULA_PYXEL_DLG then
   return
 end
 
+--------------------------------------------------------------------------------
+-- Idioma compartido entre scripts de GoblinD (ES / EN)
+--------------------------------------------------------------------------------
+local LANG_FILE = (app.fs and app.fs.userConfigPath and app.fs.joinPath)
+  and app.fs.joinPath(app.fs.userConfigPath, "goblind_lang.txt") or nil
+
+local function readSharedLang()
+  if not LANG_FILE then return "es" end
+  local ok, f = pcall(io.open, LANG_FILE, "r")
+  if ok and f then
+    local txt = (f:read("*a") or ""):lower()
+    f:close()
+    if txt:find("en", 1, true) then return "en" end
+    if txt:find("es", 1, true) then return "es" end
+  end
+  return nil
+end
+
+local function writeSharedLang(code)
+  local v = (code == "en") and "en" or "es"
+  if LANG_FILE then
+    pcall(function()
+      local f = io.open(LANG_FILE, "w")
+      if f then f:write(v); f:close() end
+    end)
+  end
+  return v
+end
+
+local LANG = readSharedLang()
+if not LANG then
+  local chosen = "es"
+  local ld = Dialog{ title="Language / Idioma" }
+  ld:label{ text="Choose your language / Elige tu idioma:" }
+  ld:newrow()
+  ld:button{ text="English", onclick=function() chosen = "en"; ld:close() end }
+  ld:button{ text="Espanol", onclick=function() chosen = "es"; ld:close() end }
+  ld:newrow()
+  ld:label{ text="by GoblinD" }
+  ld:show()
+  LANG = writeSharedLang(chosen)
+end
+
+local function tr(es, en)
+  return (LANG == "en") and en or es
+end
+
 if not app.activeSprite then
-  return app.alert("Abre primero un sprite en Aseprite.")
+  return app.alert(tr("Abre primero un sprite en Aseprite.", "Open a sprite in Aseprite first."))
 end
 
 --------------------------------------------------------------------------------
@@ -2332,7 +2379,7 @@ function F.onPaintMain(ev)
   gc:fillRect(Rectangle(0, 0, W, H))
 
   if not F.isSpriteAlive(attachedSprite) then
-    F.drawCenteredText(gc, "Abre o selecciona un sprite en Aseprite.", Rectangle(0, 0, W, H), PAL.text_dim)
+    F.drawCenteredText(gc, tr("Abre o selecciona un sprite en Aseprite.", "Open or select a sprite in Aseprite."), Rectangle(0, 0, W, H), PAL.text_dim)
     return
   end
 
@@ -2352,12 +2399,12 @@ function F.onPaintMain(ev)
   end
 
   local isSelActive = (viewMode == "grid") and F.isSelectionTool(activeTool)
-  addTopBtn("tool_pencil", "Lapiz",  40, viewMode == "grid" and activeTool == "pencil")
-  addTopBtn("tool_eraser", "Borrar", 42, viewMode == "grid" and activeTool == "eraser")
-  addTopBtn("tool_picker", "Gotero", 42, viewMode == "grid" and activeTool == "eyedropper")
-  addTopBtn("tool_bucket", "Bote",   34, viewMode == "grid" and activeTool == "bucket")
-  addTopBtn("tool_select", "Selec",  40, isSelActive)
-  addTopBtn("tool_hand",   "Mano",   36, viewMode == "grid" and activeTool == "hand")
+  addTopBtn("tool_pencil", tr("Lapiz",  "Pencil"), 40, viewMode == "grid" and activeTool == "pencil")
+  addTopBtn("tool_eraser", tr("Borrar", "Eraser"), 42, viewMode == "grid" and activeTool == "eraser")
+  addTopBtn("tool_picker", tr("Gotero", "Picker"), 42, viewMode == "grid" and activeTool == "eyedropper")
+  addTopBtn("tool_bucket", tr("Bote",   "Fill"),   34, viewMode == "grid" and activeTool == "bucket")
+  addTopBtn("tool_select", tr("Selec",  "Select"), 40, isSelActive)
+  addTopBtn("tool_hand",   tr("Mano",   "Hand"),   36, viewMode == "grid" and activeTool == "hand")
 
   -- Muestra de Color Frontal + Barra Deslizadora Practica de Tamano de Lapiz / Borrador
   local swatchR = Rectangle(x + 1, 4, 16, 16)
@@ -2387,13 +2434,13 @@ function F.onPaintMain(ev)
   x = x + sliderW + 2
 
   addTopBtn("sz_inc", "+", 16, false)
-  addTopBtn("btn_shape", (brushShape == "circle") and "Cir" or "Cua", 26, brushShape == "square")
+  addTopBtn("btn_shape", (brushShape == "circle") and "Cir" or tr("Cua", "Sqr"), 26, brushShape == "square")
 
   -- Onion Skin (funciona directo en celdas y en Playback) + Modo Referencia
-  local onionLbl = (onionMode == 0 and "Onion:NO") or (onionMode == 1 and "Onion:Ant") or "Onion:2"
+  local onionLbl = (onionMode == 0 and tr("Onion:NO", "Onion:OFF")) or (onionMode == 1 and tr("Onion:Ant", "Onion:Prv")) or "Onion:2"
   addTopBtn("btn_onion_main", onionLbl, 60, onionMode > 0, PAL.btn_onion)
 
-  local refLbl = (refMode == 1 and "Ref:80%") or (refMode == 2 and "Ref:100%") or "SoloCapa"
+  local refLbl = (refMode == 1 and "Ref:80%") or (refMode == 2 and "Ref:100%") or tr("SoloCapa", "LayerOnly")
   addTopBtn("btn_ref_mode", refLbl, 56, refMode ~= 3)
 
   local pbToggleW = 58
@@ -2401,7 +2448,7 @@ function F.onPaintMain(ev)
     uiZones.btn_toggle_pb = Rectangle(W - pbToggleW - 3, 3, pbToggleW, 18)
     F.drawBtn(
       gc, uiZones.btn_toggle_pb,
-      showPlaybackDock and "Prev:SI" or "Prev:NO",
+      showPlaybackDock and tr("Prev:SI", "Prev:ON") or tr("Prev:NO", "Prev:OFF"),
       showPlaybackDock and PAL.btn_active or PAL.btn_bg,
       PAL.border
     )
@@ -2421,14 +2468,14 @@ function F.onPaintMain(ev)
     x2 = x2 + w + 2
   end
 
-  addSubBtn("scope_all",    "Todos (" .. tostring(#allLeafRows) .. ")", 68, viewMode == "grid" and tagScope == "all")
-  addSubBtn("scope_group",  "Grupo",       46, viewMode == "grid" and tagScope == "group")
-  addSubBtn("scope_custom", "Elegir",      48, viewMode == "tags" or (viewMode == "grid" and tagScope == "custom"))
+  addSubBtn("scope_all",    tr("Todos (", "All (") .. tostring(#allLeafRows) .. ")", 68, viewMode == "grid" and tagScope == "all")
+  addSubBtn("scope_group",  tr("Grupo",   "Group"), 46, viewMode == "grid" and tagScope == "group")
+  addSubBtn("scope_custom", tr("Elegir",  "Pick"),  48, viewMode == "tags" or (viewMode == "grid" and tagScope == "custom"))
 
   x2 = x2 + 3
   addSubBtn(
     "btn_crop_mode",
-    string.format("Recortar X/Y (%dx%d)", cropW, cropH),
+    string.format(tr("Recortar X/Y (%dx%d)", "Crop X/Y (%dx%d)"), cropW, cropH),
     124,
     viewMode == "crop",
     PAL.btn_crop_on
@@ -2445,8 +2492,9 @@ function F.onPaintMain(ev)
     addSubBtn("btn_z_in",  "+", 18, false)
   end
 
-  addSubBtn("btn_labels", showRowLabels and (labelsOnRight and "Tags:Der" or "Tags:Izq") or "Tags:NO", 58, showRowLabels)
-  addSubBtn("btn_bg_mode", "Fondo", 40, false)
+  addSubBtn("btn_labels", showRowLabels and (labelsOnRight and tr("Tags:Der", "Tags:R") or tr("Tags:Izq", "Tags:L")) or tr("Tags:NO", "Tags:OFF"), 58, showRowLabels)
+  addSubBtn("btn_bg_mode", tr("Fondo", "BG"), 40, false)
+  addSubBtn("btn_lang", (LANG == "en") and "EN" or "ES", 24, false)
 
   -- 3. SUB-BARRA CONTEXTUAL FILA 3 (Visible cuando hay herramienta de Seleccion o seleccion activa)
   local showRow3 = (viewMode == "grid") and (isSelActive or selMask ~= nil or clipboardData ~= nil)
@@ -2464,14 +2512,14 @@ function F.onPaintMain(ev)
     end
 
     -- Las 5 variantes de seleccion
-    addSelBarBtn("sv_rect",    "Cuadro",   46, activeTool == "rect_marquee")
-    addSelBarBtn("sv_ellipse", "Elipse",   44, activeTool == "ellipse_marquee")
-    addSelBarBtn("sv_lasso",   "Lazo",     38, activeTool == "lasso")
-    addSelBarBtn("sv_poly",    "Poligono", 54, activeTool == "poly_lasso")
-    addSelBarBtn("sv_wand",    "Varita",   44, activeTool == "magic_wand")
+    addSelBarBtn("sv_rect",    tr("Cuadro",   "Rect"),    46, activeTool == "rect_marquee")
+    addSelBarBtn("sv_ellipse", tr("Elipse",   "Ellipse"), 44, activeTool == "ellipse_marquee")
+    addSelBarBtn("sv_lasso",   tr("Lazo",     "Lasso"),   38, activeTool == "lasso")
+    addSelBarBtn("sv_poly",    tr("Poligono", "Poly"),    54, activeTool == "poly_lasso")
+    addSelBarBtn("sv_wand",    tr("Varita",   "Wand"),    44, activeTool == "magic_wand")
 
     if activeTool == "magic_wand" then
-      addSelBarBtn("sv_contig", wandContiguous and "Contiguo:SI" or "Contiguo:NO", 72, wandContiguous)
+      addSelBarBtn("sv_contig", wandContiguous and tr("Contiguo:SI", "Contig:ON") or tr("Contiguo:NO", "Contig:OFF"), 72, wandContiguous)
     end
 
     if selMask then
@@ -2482,12 +2530,12 @@ function F.onPaintMain(ev)
       addSelBarBtn("sel_right", ">", 16, false)
       addSelBarBtn("sel_fliph", "FlipH", 38, false)
       addSelBarBtn("sel_flipv", "FlipV", 38, false)
-      addSelBarBtn("sel_copy",  "Copiar", 44, false)
-      addSelBarBtn("sel_del",   "Supr",   34, false)
-      addSelBarBtn("sel_drop",  "Soltar", 42, true, PAL.btn_green)
+      addSelBarBtn("sel_copy",  tr("Copiar", "Copy"),  44, false)
+      addSelBarBtn("sel_del",   tr("Supr",   "Del"),   34, false)
+      addSelBarBtn("sel_drop",  tr("Soltar", "Drop"),  42, true, PAL.btn_green)
     end
     if clipboardData then
-      addSelBarBtn("sel_paste", "Pegar", 40, false)
+      addSelBarBtn("sel_paste", tr("Pegar", "Paste"), 40, false)
     end
 
     bodyY = bodyY + TOP_ROW3_H
@@ -2538,13 +2586,13 @@ function F.onPaintMain(ev)
       cx = cx + w + 3
     end
 
-    addCropBtn("crop_done", "Listo", 46, true, PAL.btn_green)
-    addCropBtn("crop_cancel", "Cancelar", 64, false)
-    addCropBtn("crop_undo", "Deshacer", 65, false, nil, #cropUndoStack > 0 or cropDragBefore ~= nil)
-    addCropBtn("crop_auto",  "Auto-Ajustar",  86, false)
-    addCropBtn("crop_full",  "Todo",          42, false)
-    addCropBtn("crop_reset_view", "Encajar Zoom", 82, false)
-    addCropBtn("crop_ghost", "Fantasma:" .. (cropShowGhost and "SI" or "NO"), 80, cropShowGhost)
+    addCropBtn("crop_done", tr("Listo", "Done"), 46, true, PAL.btn_green)
+    addCropBtn("crop_cancel", tr("Cancelar", "Cancel"), 64, false)
+    addCropBtn("crop_undo", tr("Deshacer", "Undo"), 65, false, nil, #cropUndoStack > 0 or cropDragBefore ~= nil)
+    addCropBtn("crop_auto",  tr("Auto-Ajustar", "Auto-Fit"),  86, false)
+    addCropBtn("crop_full",  tr("Todo", "Full"),          42, false)
+    addCropBtn("crop_reset_view", tr("Encajar Zoom", "Fit Zoom"), 82, false)
+    addCropBtn("crop_ghost", tr("Fantasma:", "Ghost:") .. (cropShowGhost and tr("SI", "ON") or tr("NO", "OFF")), 80, cropShowGhost)
 
     local spr = attachedSprite
     local stageArea = Rectangle(mainRect.x + 2, mainRect.y + cBarH + 2, mainRect.width - 4, math.max(1, mainRect.height - cBarH - 20))
@@ -2696,9 +2744,9 @@ function F.onPaintMain(ev)
     uiZones.tp_none = Rectangle(tx, mainRect.y + 3, 82, 18); tx = tx + 86
     uiZones.tp_done = Rectangle(tx, mainRect.y + 3, 126, 18)
 
-    F.drawBtn(gc, uiZones.tp_all,  "Marcar Todos", PAL.btn_bg, PAL.border)
-    F.drawBtn(gc, uiZones.tp_none, "Desmarcar",    PAL.btn_bg, PAL.border)
-    F.drawBtn(gc, uiZones.tp_done, "Aplicar Filtro", PAL.btn_green, PAL.border)
+    F.drawBtn(gc, uiZones.tp_all,  tr("Marcar Todos", "Select All"),  PAL.btn_bg, PAL.border)
+    F.drawBtn(gc, uiZones.tp_none, tr("Desmarcar",    "Clear All"),   PAL.btn_bg, PAL.border)
+    F.drawBtn(gc, uiZones.tp_done, tr("Aplicar Filtro", "Apply Filter"), PAL.btn_green, PAL.border)
 
     local listR = Rectangle(mainRect.x + 4, mainRect.y + hdrH + 4, mainRect.width - 8, mainRect.height - hdrH - 8)
     uiZones.tp_list = listR
@@ -3102,19 +3150,28 @@ function F.onPaintMain(ev)
     infoTxt = statusNotice
   else
     statusNotice = nil
-    local lyrName = activeEditLayer and activeEditLayer.name or "(Sin capa)"
+    local lyrName = activeEditLayer and activeEditLayer.name or tr("(Sin capa)", "(No layer)")
     local tHint = F.toolShortHint(activeTool, activeTool)
-    infoTxt = string.format("Capa: %s  |  Herramienta: %s  |  Doble clic en celda = Ir al frame real", lyrName, tHint)
+    infoTxt = string.format(
+      tr("Capa: %s  |  Herramienta: %s  |  Doble clic = Ir al frame real",
+         "Layer: %s  |  Tool: %s  |  Double-click = Jump to frame"),
+      lyrName, tHint
+    )
     if hoverCellInfo then
       local hc = hoverCellInfo
       local rName = activeRows[hc.rIdx] and activeRows[hc.rIdx].shortLabel or ""
       infoTxt = string.format(
-        "Capa: %s  |  %s [Col %d -> Frame %d]  |  Pos: (%d, %d)  |  Doble clic = Ir al lienzo",
+        tr("Capa: %s  |  %s [Col %d -> Frame %d]  |  Pos: (%d, %d)",
+           "Layer: %s  |  %s [Col %d -> Frame %d]  |  Pos: (%d, %d)"),
         lyrName, rName, hc.colIdx, hc.frameNum, hc.sx, hc.sy
       )
     end
   end
-  F.drawLeftText(gc, infoTxt, 6, H - STATUS_H + 3, W - 12, statusNotice and PAL.accent or PAL.text_dim)
+  local credTxt = tr("por GoblinD", "by GoblinD")
+  local csz = gc:measureText(credTxt)
+  F.drawLeftText(gc, infoTxt, 6, H - STATUS_H + 3, math.max(40, W - csz.width - 18), statusNotice and PAL.accent or PAL.text_dim)
+  gc.color = Color{r=120, g=124, b=132, a=255}
+  gc:fillText(credTxt, W - csz.width - 6, H - STATUS_H + 3)
 end
 
 --------------------------------------------------------------------------------
@@ -3125,7 +3182,7 @@ local ALL_BTN_IDS = {
   "sz_dec", "sz_slider", "sz_inc", "btn_shape", "btn_onion_main", "btn_ref_mode", "btn_toggle_pb",
   "scope_all", "scope_group", "scope_custom", "btn_crop_mode",
   "crop_z_out", "crop_z_fit", "crop_z_in",
-  "btn_z_out", "btn_z_lbl", "btn_z_in", "btn_labels", "btn_bg_mode",
+  "btn_z_out", "btn_z_lbl", "btn_z_in", "btn_labels", "btn_bg_mode", "btn_lang",
   "sv_rect", "sv_ellipse", "sv_lasso", "sv_poly", "sv_wand", "sv_contig",
   "sel_left", "sel_up", "sel_down", "sel_right", "sel_fliph", "sel_flipv",
   "sel_copy", "sel_del", "sel_drop", "sel_paste",
@@ -3344,6 +3401,7 @@ function F.onMouseDownMain(ev)
         showRowLabels = false; labelsOnRight = false
       end
     elseif zone == "btn_bg_mode" then bgMode = (bgMode % 3) + 1
+    elseif zone == "btn_lang" then LANG = writeSharedLang((LANG == "en") and "es" or "en")
     elseif zone == "sv_rect"    then F.switchInternalTool("rect_marquee")
     elseif zone == "sv_ellipse" then F.switchInternalTool("ellipse_marquee")
     elseif zone == "sv_lasso"   then F.switchInternalTool("lasso")
@@ -4242,7 +4300,7 @@ pcall(function()
 end)
 
 dlg = Dialog{
-  title = "Cuadricula Pyxel — Editor por Tags",
+  title = tr("Cuadricula Pyxel - Editor por Tags", "Sheet Grid Editor"),
   onclose = function()
     F.saveStateBeforeClose(false)
     if _G.__VISTA_CUADRICULA_PYXEL_DLG == dlg then
