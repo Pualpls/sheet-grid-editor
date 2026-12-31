@@ -19,6 +19,12 @@ if _G.__VISTA_CUADRICULA_PYXEL_SETUP_DLG then
 end
 
 if _G.__VISTA_CUADRICULA_PYXEL_DLG then
+  -- Un cierre y reapertura rapidos son normales. Reservar el rescate para dos ciclos.
+  local now=os.time()
+  local lastOpen=_G.__VISTA_CUADRICULA_PYXEL_REOPENED
+  _G.__VISTA_CUADRICULA_PYXEL_CLOSED_AT=now
+  _G.__VISTA_CUADRICULA_PYXEL_RESCUE=lastOpen and now-lastOpen<=2
+  _G.__VISTA_CUADRICULA_PYXEL_REOPENED=nil
   if _G.__VISTA_CUADRICULA_PYXEL_SAVE then
     pcall(_G.__VISTA_CUADRICULA_PYXEL_SAVE)
   end
@@ -28,6 +34,13 @@ if _G.__VISTA_CUADRICULA_PYXEL_DLG then
   pcall(function() prev:close() end)
   return
 end
+local closedAt=_G.__VISTA_CUADRICULA_PYXEL_CLOSED_AT
+local quickOpen=closedAt and os.time()-closedAt<=2
+local recoverWindow=quickOpen and _G.__VISTA_CUADRICULA_PYXEL_RESCUE
+_G.__VISTA_CUADRICULA_PYXEL_REOPENED=quickOpen and not recoverWindow and os.time() or nil
+_G.__VISTA_CUADRICULA_PYXEL_CLOSED_AT=nil
+_G.__VISTA_CUADRICULA_PYXEL_RESCUE=nil
+
 
 --------------------------------------------------------------------------------
 -- Idioma compartido entre scripts de GoblinD (ES / EN)
@@ -1220,54 +1233,73 @@ function F.commitFrameBuffersToSprite(buffersByFrame, txLabel)
   local clearCol = F.getClearColor(spr)
   isInternalChange = true
 
-  local ok = pcall(function()
-    local prevEditable = activeEditLayer.isEditable
-    if not prevEditable then activeEditLayer.isEditable = true end
+  local layer = activeEditLayer
+  local prevEditable = layer.isEditable
+  local ok, err = pcall(function()
+    if not prevEditable then layer.isEditable = true end
 
     app.transaction(txLabel or "Editar en Cuadricula Pyxel", function()
       for frameNum, cellImg in pairs(buffersByFrame) do
         if frameNum >= 1 and frameNum <= #spr.frames then
-          local fullImg = Image(F.makeSpec(spr, spr.width, spr.height))
+          -- Conservar tambien los pixeles de la cel que sobresalen del lienzo.
+          local existing = layer:cel(frameNum)
+          local x, y = cropX, cropY
+          local right, bottom = cropX + cropW, cropY + cropH
+          if existing then
+            local rect = existing.bounds
+            x, y = math.min(x, rect.x), math.min(y, rect.y)
+            right = math.max(right, rect.x + rect.width)
+            bottom = math.max(bottom, rect.y + rect.height)
+          end
+          local fullImg = Image(F.makeSpec(spr, right - x, bottom - y))
           fullImg:clear(clearCol)
-
-          local existing = activeEditLayer:cel(frameNum)
-          if existing and existing.image then
-            fullImg:drawImage(existing.image, existing.position, 255, BlendMode.SRC)
+          if existing then
+            fullImg:drawImage(existing.image, Point(existing.position.x - x, existing.position.y - y), 255, BlendMode.SRC)
           end
 
-          fullImg:clear(Rectangle(cropX, cropY, cropW, cropH), clearCol)
-          fullImg:drawImage(cellImg, Point(cropX, cropY), 255, BlendMode.SRC)
+          fullImg:clear(Rectangle(cropX - x, cropY - y, cropW, cropH), clearCol)
+          fullImg:drawImage(cellImg, Point(cropX - x, cropY - y), 255, BlendMode.SRC)
 
           if fullImg:isEmpty() then
-            if existing then spr:deleteCel(activeEditLayer, frameNum) end
+            if existing then spr:deleteCel(layer, frameNum) end
           else
             local sb = fullImg:shrinkBounds(clearCol)
             if sb and sb.width > 0 and sb.height > 0 then
               local trimmed = Image(fullImg, sb)
-              spr:newCel(activeEditLayer, frameNum, trimmed, Point(sb.x, sb.y))
+              spr:newCel(layer, frameNum, trimmed, Point(x + sb.x, y + sb.y))
             elseif existing then
-              spr:deleteCel(activeEditLayer, frameNum)
+              spr:deleteCel(layer, frameNum)
             end
           end
         end
       end
     end)
-
-    if not prevEditable then activeEditLayer.isEditable = false end
   end)
 
+  -- Restaurar el bloqueo incluso si la transaccion se revierte.
+  local restored, restoreError = true, nil
+  if not prevEditable then
+    restored, restoreError = pcall(function() layer.isEditable = false end)
+  end
+  isInternalChange = false
+  if not ok or not restored then
+    F.invalidateFrameCache()
+    local message = not ok and tr("No se pudo editar la cuadricula.", "Grid edit failed.") or ""
+    if not ok then message = message .. " " .. tostring(err) end
+    if not restored then
+      message = message .. tr(" No se pudo bloquear la capa. ", " Could not lock the layer. ") .. tostring(restoreError)
+    end
+    app.alert(message)
+    return false
+  end
+
   for frameNum, cellImg in pairs(buffersByFrame) do
+    F.invalidateFrameCache(frameNum)
     cacheActByFrame[frameNum] = Image(cellImg)
-    cacheComp80ByFrame[frameNum] = nil
-    cacheComp100ByFrame[frameNum] = nil
-    cacheOnionRedByFrame[frameNum] = nil
-    cacheOnionBlueByFrame[frameNum] = nil
   end
   cropGhostCache = nil
-
-  isInternalChange = false
-  if ok then pcall(function() app.refresh() end) end
-  return ok
+  pcall(function() app.refresh() end)
+  return true
 end
 
 --------------------------------------------------------------------------------
@@ -4442,9 +4474,20 @@ F.syncActiveSpriteBinding()
 _G.__VISTA_CUADRICULA_PYXEL_DLG = dlg
 _G.__VISTA_CUADRICULA_PYXEL_SAVE = function() F.saveStateBeforeClose(true) end
 
+-- Una posicion fuera del editor puede corresponder a un segundo monitor.
+local function fitSavedWindow(win, recover)
+  local ok,single=pcall(function() return app.preferences.experimental.multiple_windows==false end)
+  if not recover and not (ok and single) then return end
+  local b=win.bounds
+  local w,h=app.window.width,app.window.height
+  if not b or w<=0 or h<=0 then return end
+  if b.x>=0 and b.y>=0 and b.x+b.width<=w and b.y+b.height<=h then return end
+  win.bounds=Rectangle(math.max(0,(w-b.width)//2),math.max(0,(h-b.height)//2),b.width,b.height)
+end
 if lastValidBounds then
   dlg:show{ wait = false, autoscrollbars = false, bounds = lastValidBounds }
   pcall(function() dlg.bounds = lastValidBounds end)
+  pcall(fitSavedWindow,dlg,recoverWindow)
 else
   dlg:show{ wait = false, autoscrollbars = false }
 end
